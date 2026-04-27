@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planilla Pro | Gestión de Capital Humano</title>
+    <script>
+        if (sessionStorage.getItem('logged_in') !== 'true') {
+            window.location.href = 'login.html';
+        }
+
+        function logout() {
+            sessionStorage.removeItem('logged_in');
+            sessionStorage.removeItem('current_user');
+            window.location.href = 'login.html';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const currentUserStr = sessionStorage.getItem('current_user');
+            if (currentUserStr) {
+                try {
+                    const user = JSON.parse(currentUserStr);
+                    const nameSpan = document.getElementById('user-name');
+                    const avatarDiv = document.getElementById('user-avatar');
+                    if (nameSpan && user.usuario) nameSpan.innerText = user.usuario;
+                    if (avatarDiv && user.usuario) avatarDiv.innerText = user.usuario.charAt(0).toUpperCase();
+                } catch (e) { }
+            }
+        });
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- MENÚ LATERAL -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <i data-lucide="calculator"></i>
+            <span>PLANILLA PRO</span>
+        </div>
+        <nav class="sidebar-nav">
+            <ul>
+                <li><a href="#" class="nav-link active" onclick="switchView('dashboard')"><i
+                            data-lucide="layout-dashboard"></i> Dashboard</a></li>
+
+                <li class="has-submenu open">
+                    <a class="menu-toggle">
+                        <div class="menu-info"><i data-lucide="users"></i> Capital Humano</div>
+                        <i data-lucide="chevron-down" class="chevron"></i>
+                    </a>
+                    <ul class="submenu">
+                        <li><a href="#" class="nav-link" onclick="switchView('trabajadores')">Gestión Trabajadores</a>
+                        </li>
+                        <li><a href="#" class="nav-link" onclick="switchView('proyectos')">Proyectos y Asignación</a>
+                        </li>
+                        <li><a href="#" class="nav-link" onclick="switchView('academico')">Seguimiento Académico</a>
+                        </li>
+                        <li><a href="#" class="nav-link" onclick="switchView('cumpleanos')">Gestión de Cumpleaños</a>
+                        </li>
+                        <li><a href="#" class="nav-link" onclick="switchView('antiguedad')">Antigüedad y Permanencia</a>
+                        </li>
+                        <li><a href="#" class="nav-link" onclick="switchView('catalogo')">Catálogo Maestro</a></li>
+                    </ul>
+            </ul>
+            </li>
+
+            <!-- MÓDULO: TESORERÍA -->
+            <li class="has-submenu">
+                <a class="menu-toggle">
+                    <div class="menu-info"><i data-lucide="coins"></i> Tesorería</div>
+                    <i data-lucide="chevron-down" class="chevron"></i>
+                </a>
+                <ul class="submenu">
+                    <li><a href="#" class="nav-link" onclick="switchView('cajachica')">Caja Chica</a></li>
+                </ul>
+            </li>
+
+            <!-- MÓDULO: GESTIÓN OPERATIVA -->
+            <li class="has-submenu">
+                <a class="menu-toggle">
+                    <div class="menu-info"><i data-lucide="briefcase"></i> Gestión Operativa</div>
+                    <i data-lucide="chevron-down" class="chevron"></i>
+                </a>
+                <ul class="submenu">
+                    <li><a href="#" class="nav-link" onclick="switchView('operativa-resumen')">Resumen Operativo</a>
+                    </li>
+                    <li><a href="#" class="nav-link" onclick="switchView('operativa-instancias')">Actividades del
+                            Período</a></li>
+                    <li><a href="#" class="nav-link" onclick="switchView('operativa-plantillas')">Actividades
+                            Recurrentes</a></li>
+                    <li><a href="#" class="nav-link" onclick="switchView('operativa-calendario')">Calendario
+                            Operativo</a></li>
+                    <li><a href="#" class="nav-link" onclick="switchView('operativa-tablero')">Tablero de Tareas</a>
+                    </li>
+                </ul>
+            </li>
+            <!-- MÓDULO: ADMINISTRACIÓN -->
+            <li class="has-submenu">
+                <a class="menu-toggle">
+                    <div class="menu-info"><i data-lucide="shield"></i> Administración</div>
+                    <i data-lucide="chevron-down" class="chevron"></i>
+                </a>
+                <ul class="submenu">
+                    <li><a href="#" class="nav-link" onclick="switchView('administradores')">Gestión de
+                            Administradores</a></li>
+                </ul>
+            </li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+        <header class="topbar">
+            <div><span id="modulo-activo-label" style="font-weight: 600; color: var(--primary);">Módulo: Capital
+                    Humano</span></div>
+            <div style="display: flex; gap: 1rem; align-items: center;">
+                <div style="position: relative;">
+                    <button class="btn btn-outline" style="padding: 0.5rem; border: none;"
+                        onclick="window.NotificacionesGlobales ? window.NotificacionesGlobales.mostrar() : null">
+                        <i data-lucide="bell"></i>
+                        <span id="notif-count"
+                            style="position: absolute; top: -5px; right: -5px; background: var(--danger); color: white; font-size: 0.65rem; width: 18px; height: 18px; border-radius: 50%; display: none; align-items: center; justify-content: center; font-weight: 700; border: 2px solid white;">0</span>
+                    </button>
+                </div>
+                <div
+                    style="display: flex; gap: 0.5rem; align-items: center; border-left: 1px solid var(--border); padding-left: 1rem;">
+                    <div id="user-avatar"
+                        style="width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700;">
+                        A</div>
+                    <span id="user-name" style="font-size: 0.85rem; font-weight: 600;">Admin</span>
+                    <button class="btn btn-outline" style="padding: 0.4rem; border: none; margin-left: 0.5rem;"
+                        onclick="logout()" title="Cerrar Sesión">
+                        <i data-lucide="log-out" style="width: 16px; color: var(--danger);"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="page-container">
+
+            <!-- VISTA: DASHBOARD -->
+            <div id="view-dashboard" class="view-panel">
+                <div class="page-header">
+                    <div class="page-title">
+                        <h1>Dashboard Gerencial</h1>
+                        <p>Indicadores clave de Capital Humano</p>
+                    </div>
+                </div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-icon"><i data-lucide="users"></i></div>
+                        <div class="kpi-info">
+                            <h4>Total Activos</h4><span id="kpi-trabajadores">0</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon" style="background:#ecfdf5; color:#059669"><i data-lucide="user-minus"></i>
+                        </div>
+                        <div class="kpi-info">
+                            <h4>Inactivos</h4><span id="kpi-inactivos">0</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon" style="background:#fef2f2; color:#dc2626"><i data-lucide="briefcase"></i>
+                        </div>
+                        <div class="kpi-info">
+                            <h4>Proyectos</h4><span id="kpi-proyectos">0</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon" style="background:#fffbeb; color:#d97706"><i data-lucide="pie-chart"></i>
+                        </div>
+                        <div class="kpi-info">
+                            <h4>Avance Promedio</h4><span id="kpi-avance">0%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISTA: TRABAJADORES -->
+            <div id="view-trabajadores" class="view-panel hidden">
+                <div class="page-header">
+                    <div class="page-title">
+                        <h1>Gestión de Trabajadores</h1>
+                        <p>Altas, bajas y control T-Registro</p>
+                    </div>
+                    <div style="display:flex; gap:0.75rem; align-items: center;">
+                        <div
+                            style="display:flex; gap:0.25rem; background:white; padding:0.35rem; border-radius:var(--radius); border:1px solid var(--border); box-shadow:var(--shadow-sm);">
+                            <button class="btn btn-outline"
+                                style="padding:0.5rem 0.75rem; font-size:0.8rem; border:none;"
+                                onclick="window.Trabajadores.exportToExcel()" title="Exportar Reporte Excel">
+                                <i data-lucide="download" style="width:14px; color:var(--success);"></i> <span
+                                    style="font-weight:600;">Reporte</span>
+                            </button>
+                            <div style="width:1px; background:var(--border); margin:0.4rem 0;"></div>
+                            <button class="btn btn-outline"
+                                style="padding:0.5rem 0.75rem; font-size:0.8rem; border:none;"
+                                onclick="window.Trabajadores.downloadExcelTemplate()"
+                                title="Descargar Plantilla de Importación">
+                                <i data-lucide="file-spreadsheet" style="width:14px; color:var(--accent);"></i> <span
+                                    style="font-weight:600;">Plantilla</span>
+                            </button>
+                            <div style="width:1px; background:var(--border); margin:0.4rem 0;"></div>
+                            <button class="btn btn-outline"
+                                style="padding:0.5rem 0.75rem; font-size:0.8rem; border:none;"
+                                onclick="document.getElementById('import-excel-input').click()"
+                                title="Importar desde Excel">
+                                <i data-lucide="upload-cloud" style="width:14px; color:var(--warning);"></i> <span
+                                    style="font-weight:600;">Importar</span>
+                            </button>
+                            <input type="file" id="import-excel-input" hidden accept=".xlsx, .xls"
+                                onchange="window.Trabajadores.importFromExcel(event)">
+                            <div style="width:1px; background:var(--border); margin:0.4rem 0;"></div>
+                            <button class="btn btn-outline"
+                                style="padding:0.5rem 0.75rem; font-size:0.8rem; border:none;"
+                                onclick="window.Trabajadores.clearAllData()" title="Eliminar Todos los Registros">
+                                <i data-lucide="trash-2" style="width:14px; color:var(--danger);"></i> <span
+                                    style="font-weight:600; color:var(--danger);">Limpiar</span>
+                            </button>
+                        </div>
+                        <button class="btn btn-primary" onclick="window.Trabajadores.openWizard()">
+                            <i data-lucide="plus"></i> Nuevo Trabajador
+                        </button>
+                    </div>
+                </div>
+                <div class="card" style="padding: 0;">
+                    <div
+                        style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+                        <input type="text" id="search-worker" class="form-control" placeholder="Buscar..."
+                            style="width: 250px;" onkeyup="window.Trabajadores.renderTable()">
+                        <button id="btn-toggle-inactivos-trabajadores" class="btn btn-outline"
+                            onclick="window.Trabajadores.toggleInactivosView()">Ver Inactivos</button>
+                    </div>
+                    <div id="trabajadores-tables-container" style="padding: 1.5rem;"></div>
+                </div>
+            </div>
+
+            <!-- VISTA: PROYECTOS -->
+            <div id="view-proyectos" class="view-panel hidden">
+                <div class="page-header">
+                    <div class="page-title">
+                        <h1>Proyectos</h1>
+                        <p>Asignación de personal</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="window.Proyectos.openModal()">Nuevo Proyecto</button>
+                </div>
+                <div id="grid-proyectos" class="kpi-grid"></div>
+            </div>
+
+            <!-- VISTA: SEGUIMIENTO ACADÉMICO -->
+            <div id="view-academico" class="view-panel hidden">
+                <div class="page-header">
+                    <div class="page-title">
+                        <h1>Seguimiento Académico</h1>
+                        <p>Horarios Universitarios</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <div
+                        style="padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+                        <div style="display: flex; gap: 0.75rem;">
+                            <select id="filter-academico-status" class="form-control" style="width: 150px;"
+                                onchange="window.Academico.renderTable()">
+                                <option value="todos">Todos</option>
+                                <option value="con">Con Horario</option>
+                                <option value="sin">Sin Horario</option>
+                            </select>
+                            <input type="text" id="search-academico" class="form-control" placeholder="Buscar..."
+                                onkeyup="window.Academico.renderTable()">
+                        </div>
+                        <button class="btn btn-primary" onclick="window.Academico.openModal()">Registrar
+                            Horario</button>
+                    </div>
+                    <div id="academico-table-container" style="padding: 1.5rem;"></div>
+                </div>
+            </div>
+
+            <!-- VISTA: CUMPLEAÑOS -->
+            <div id="view-cumpleanos" class="view-panel hidden">
+                <div class="page-header">
+                    <div class="page-title">
+                        <h1>Cumpleaños</h1>
+                    </div>
+                </div>
+                <div id="cumpleanos-container"></div>
+            </div>
+
+            <!-- VISTA: ANTIGÜEDAD -->
+            <div id="view-antiguedad" class="view-panel hidden">
+                <div class="page-header">
+                    <div class="page-title">
+                        <h1>Antigüedad</h1>
+                    </div>
+                </div>
+                <div id="antiguedad-container"></div>
+            </div>
+
+            <!-- VISTA: CATÁLOGO -->
+            <div id="view-catalogo" class="view-panel hidden">
+                <div class="page-header">
+                    <div class="page-title">
+                        <div style="display:flex; align-items:center; gap:0.75rem;">
+                            <button class="btn btn-outline" id="btn-cat-back" style="display:none;"
+                                onclick="window.Catalogo.exitCatalog()"><i data-lucide="arrow-left"></i></button>
+                            <div>
+                                <h1 id="cat-label-current">Catálogos Maestros</h1>
+                                <p id="cat-desc-current"
+                                    style="color: var(--text-muted); font-size: 0.85rem; margin-top: 2px;">
+                                    Administración de tablas maestras del sistema</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="cat-dashboard-view">
+                    <div id="list-dashboard-catalogo"></div>
+                </div>
+                <div id="cat-management-view" class="hidden">
+                    <div class="card">
+                        <div id="catalogo-tabs"
+                            style="display:flex; gap:1rem; border-bottom:1px solid var(--border); padding-bottom:1rem; margin-bottom:1rem; overflow-x:auto;">
+                        </div>
+                        <div id="cat-top-controls"
+                            style="display:flex; justify-content:space-between; margin-bottom:1rem;">
+                            <input type="text" id="cat-search" class="form-control" placeholder="Buscar..."
+                                style="width:200px;" onkeyup="window.Catalogo.buscar(this.value)">
+                            <div style="display:flex; gap:0.5rem;">
+                                <button id="btn-toggle-inactivos" class="btn btn-outline"
+                                    onclick="window.Catalogo.toggleInactivosView()">Inactivos</button>
+                                <button id="btn-nuevo-registro" class="btn btn-primary"
+                                    onclick="window.Catalogo.openModal()">Nuevo</button>
+                            </div>
+                        </div>
+                        <div id="list-catalogo"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISTA: TESORERIA - CAJA CHICA -->
+            <div id="view-cajachica" class="view-panel hidden">
+                <div class="page-header">
+                    <div class="page-title">
+                        <h1>Caja Chica</h1>
+                        <p>Gestión de movimientos</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="window.Tesoreria.openModalMovimiento()">Nuevo
+                        Movimiento</button>
+                </div>
+                <div id="cajachica-container"></div>
+            </div>
+
+            <!-- VISTAS: GESTIÓN OPERATIVA -->
+            <!-- VISTAS: GESTIÓN OPERATIVA -->
+            <div id="view-operativa-resumen" class="view-panel hidden">
+                <div class="page-header">
+                    <div class="page-title">
+                        <h1>Resumen Operativo</h1>
+                        <p>Métricas clave del período seleccionado</p>
+                    </div>
+                </div>
+                <div id="operativa-resumen-container"></div>
+            </div>
+
+            <div id="view-operativa-instancias" class="view-panel hidden">
+                <div class="page-header">
+                    <div class="page-title">
+                        <h1>Actividades del Período</h1>
+                        <p>Lista de instancias ejecutables para este mes o año</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="window.Operativa.openModalPlantilla(null, true)">Crear
+                        Tarea Única</button>
+                </div>
+                <div id="operativa-instancias-container"></div>
+            </div>
+
+            <div id="view-operativa-plantillas" class="view-panel hidden">
+                <div class="page-header">
+                    <div class="page-title">
+                        <h1>Actividades Recurrentes</h1>
+                        <p>Configuración de plantillas y frecuencias operativas</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="window.Operativa.openModalPlantilla()">Nueva
+                        Plantilla</button>
+                </div>
+                <div id="operativa-plantillas-container"></div>
+            </div>
+
+            <div id="view-operativa-calendario" class="view-panel hidden">
+                <div class="page-header">
+                    <div class="page-title">
+                        <h1>Calendario Operativo</h1>
+                        <p>Vista cronológica de las actividades e instancias</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="window.Operativa.openModalPlantilla(null, true)">Crear
+                        Tarea Única</button>
+                </div>
+                <div id="operativa-calendario-container"></div>
+            </div>
+
+            <div id="view-operativa-tablero" class="view-panel hidden">
+                <div class="page-header">
+                    <div class="page-title">
+                        <h1>Tablero de Tareas (Kanban)</h1>
+                        <p>Seguimiento ágil de instancias activas</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="window.Operativa.openModalPlantilla(null, true)">Crear
+                        Tarea Única</button>
+                </div>
+                <div id="operativa-tablero-container"
+                    style="display:flex; gap:1.5rem; overflow-x:auto; padding-bottom:1rem; height: calc(100vh - 200px);">
+                </div>
+            </div>
+
+            <div id="view-administradores" class="view-panel hidden">
+                <div id="administradores-container"></div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Modales -->
+    <div id="worker-modal-container"></div>
+    <div id="catalog-modal-container"></div>
+    <div id="academico-modal-container"></div>
+    <div id="project-modal-container"></div>
+    <div id="tesoreria-modal-container"></div>
+    <div id="operativa-modal-container"></div>
+    <div id="administradores-modal-container"></div>
+    <div id="academico-modal" class="modal-overlay"> <!-- Modal Académico fijo para evitar errores de referencia -->
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2>Horario Académico</h2><button class="close-btn" onclick="window.Academico.closeModal()"><i
+                        data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group"><label>Trabajador</label><select id="aca-trabajador"
+                        class="form-control"></select></div>
+                <div id="aca-horario-grid"></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-outline"
+                    onclick="window.Academico.closeModal()">Cerrar</button><button class="btn btn-primary"
+                    onclick="window.Academico.saveSchedule()">Guardar</button></div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/validaciones.js"></script>
+    <script src="js/catalogo.js"></script>
+    <script src="js/trabajadores.js"></script>
+    <script src="js/proyectos.js"></script>
+    <script src="js/academico.js"></script>
+    <script src="js/cumpleanos.js"></script>
+    <script src="js/antiguedad.js"></script>
+    <script src="js/tesoreria.js"></script>
+    <script src="js/operativa.js"></script>
+    <script src="js/administradores.js"></script>
+
+    <script>
+        function setupAccordion() {
+            document.querySelectorAll('.menu-toggle').forEach(toggle => {
+                toggle.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const parentLi = this.parentElement;
+                    const isOpen = parentLi.classList.contains('open');
+
+                    // Cerrar todos los demás submenús
+                    document.querySelectorAll('.has-submenu').forEach(li => {
+                        if (li !== parentLi) li.classList.remove('open');
+                    });
+
+                    // Si estaba abierto, se cierra. Si estaba cerrado, se abre.
+                    if (isOpen) {
+                        parentLi.classList.remove('open');
+                    } else {
+                        parentLi.classList.add('open');
+                    }
+                });
+            });
+        }
+
+        function switchView(viewId) {
+            document.querySelectorAll('.view-panel').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById('view-' + viewId);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            if (event && event.currentTarget) event.currentTarget.classList.add('active');
+
+            // Actualizar etiqueta del módulo activo
+            const moduloLabel = document.getElementById('modulo-activo-label');
+            if (moduloLabel) {
+                if (viewId === 'cajachica') moduloLabel.innerText = 'Módulo: Tesorería';
+                else if (viewId.startsWith('operativa-')) moduloLabel.innerText = 'Módulo: Gestión Operativa';
+                else moduloLabel.innerText = 'Módulo: Capital Humano';
+            }
+
+            if (viewId === 'dashboard') updateDashboard();
+            if (viewId === 'cumpleanos' && window.Cumpleanos) window.Cumpleanos.render();
+            if (viewId === 'antiguedad' && window.Antiguedad) window.Antiguedad.render();
+            if (viewId === 'academico' && window.Academico) window.Academico.renderTable();
+            if (viewId === 'catalogo' && window.Catalogo) window.Catalogo.init();
+
+            if (viewId === 'cajachica' && window.Tesoreria) window.Tesoreria.renderCajaChica();
+            if (viewId.startsWith('operativa-') && window.Operativa) {
+                const subView = viewId.replace('operativa-', '');
+                window.Operativa.switchTab(subView);
+            }
+            if (viewId === 'administradores' && window.Administradores) window.Administradores.renderTable();
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function updateDashboard() {
+            const workers = JSON.parse(localStorage.getItem('sys_trabajadores')) || [];
+            const activos = workers.filter(w => w.estado === 'Activo').length;
+            if (document.getElementById('kpi-trabajadores')) document.getElementById('kpi-trabajadores').innerText = activos;
+            if (document.getElementById('kpi-inactivos')) document.getElementById('kpi-inactivos').innerText = workers.length - activos;
+        }
+
+        window.NotificacionesGlobales = {
+            actualizar: function () {
+                const trabajadores = JSON.parse(localStorage.getItem('sys_trabajadores')) || [];
+                let items = [];
+
+                if (window.Cumpleanos && window.Cumpleanos.getNotificaciones) {
+                    items = items.concat(window.Cumpleanos.getNotificaciones(trabajadores));
+                }
+                if (window.Antiguedad && window.Antiguedad.getNotificaciones) {
+                    items = items.concat(window.Antiguedad.getNotificaciones());
+                }
+
+                const bellCount = document.getElementById('notif-count');
+                if (bellCount) {
+                    bellCount.innerText = items.length;
+                    bellCount.style.display = items.length > 0 ? 'flex' : 'none';
+                }
+                this.items = items;
+            },
+            mostrar: function () {
+                const items = this.items || [];
+                if (items.length === 0) {
+                    alert('No hay notificaciones ni alertas activas.');
+                    return;
+                }
+                let mensaje = "🔔 NOTIFICACIONES DEL DÍA:\n\n";
+                items.forEach(i => {
+                    mensaje += `• ${i.mensaje}\n`;
+                });
+                alert(mensaje);
+            }
+        };
+
+        window.onload = function () {
+            setupAccordion();
+            const modules = [
+                { name: 'Catalogo', obj: window.Catalogo },
+                { name: 'Trabajadores', obj: window.Trabajadores },
+                { name: 'Proyectos', obj: window.Proyectos },
+                { name: 'Academico', obj: window.Academico },
+                { name: 'Cumpleanos', obj: window.Cumpleanos },
+                { name: 'Antiguedad', obj: window.Antiguedad },
+                { name: 'Tesoreria', obj: window.Tesoreria },
+                { name: 'Operativa', obj: window.Operativa },
+                { name: 'Administradores', obj: window.Administradores }
+            ];
+
+            modules.forEach(m => {
+                try {
+                    if (m.obj && m.obj.init) {
+                        m.obj.init();
+                    }
+                } catch (err) {
+                    console.error(`Error inicializando módulo ${m.name}:`, err);
+                }
+            });
+
+            updateDashboard();
+            if (window.NotificacionesGlobales) window.NotificacionesGlobales.actualizar();
+            if (window.lucide) lucide.createIcons();
+        };
+    </script>
+</body>
+
+</html>

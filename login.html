@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planilla Pro | Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            background-color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-image: radial-gradient(circle at top right, var(--primary-light), var(--primary));
+        }
+
+        .login-card {
+            background: white;
+            padding: 3rem;
+            border-radius: var(--radius);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .login-header i {
+            width: 48px;
+            height: 48px;
+            color: var(--accent);
+            margin-bottom: 1rem;
+        }
+
+        .login-header h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 800;
+            font-size: 1.5rem;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .login-header p {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 0.875rem;
+            font-size: 1rem;
+            margin-top: 1rem;
+        }
+
+        #error-msg {
+            color: var(--danger);
+            font-size: 0.875rem;
+            text-align: center;
+            margin-top: 1rem;
+            display: none;
+            background: #fef2f2;
+            padding: 0.75rem;
+            border-radius: 8px;
+            border: 1px solid #fca5a5;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-card">
+        <div class="login-header">
+            <i data-lucide="calculator"></i>
+            <h1>PLANILLA PRO</h1>
+            <p>Ingresa tus credenciales para acceder</p>
+        </div>
+        <form id="login-form">
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label>Usuario</label>
+                <input type="text" id="username" class="form-control" placeholder="admin" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 1.5rem;">
+                <label>Contraseña</label>
+                <input type="password" id="password" class="form-control" placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="btn btn-primary login-btn">Ingresar al Sistema</button>
+            <div id="error-msg"></div>
+        </form>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // Inicializar administradores por defecto si no existen
+        if (!localStorage.getItem('sys_administradores')) {
+            const adminDefault = [{
+                id: 1,
+                usuario: 'admin',
+                nombre: 'Helio',
+                rol: 'Super Administrador',
+                estado: 'Activo'
+            }];
+            localStorage.setItem('sys_administradores', JSON.stringify(adminDefault));
+        }
+
+        // Redirigir si ya está logueado
+        if (sessionStorage.getItem('logged_in') === 'true') {
+            window.location.href = 'index.html';
+        }
+
+        document.getElementById('login-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const user = document.getElementById('username').value.trim();
+            const pass = document.getElementById('password').value;
+            const errorMsg = document.getElementById('error-msg');
+
+            const administradores = JSON.parse(localStorage.getItem('sys_administradores')) || [];
+            const admin = administradores.find(a => a.usuario === user && a.estado === 'Activo');
+
+            // Lógica simple de login: el password por defecto para todos es 123456 o admin123
+            if (admin) {
+                if (pass === 'admin123' || pass === '123456' || pass === 'admin') {
+                    sessionStorage.setItem('logged_in', 'true');
+                    sessionStorage.setItem('current_user', JSON.stringify(admin));
+                    window.location.href = 'index.html';
+                } else {
+                    errorMsg.innerText = "Contraseña incorrecta (Prueba: admin123 o 123456).";
+                    errorMsg.style.display = 'block';
+                }
+            } else {
+                errorMsg.innerText = "Usuario no encontrado o inactivo.";
+                errorMsg.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+
+</html>
